@@ -40,6 +40,8 @@ abstract class AbstractMatrix implements MatrixInterface, \JsonSerializable, \St
      */
     final public function __construct(array $data)
     {
+        $data = array_values(array_map('array_values', $data));
+
         if (empty($data) || empty($data[0])) {
             throw new \InvalidArgumentException('Matrix cannot be empty');
         }

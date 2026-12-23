@@ -96,7 +96,7 @@ class PolynomialParser
         }
 
         $coefficient = RationalImmutable::zero();
-        if (!empty($matches[1])) {
+        if ('' !== ($matches[1] ?? '')) {
             $coefficient = RationalImmutable::parse($matches[1]);
         } elseif (isset($matches[2])) {
             $coefficient = RationalImmutable::of('-' === $term[0] ? -1 : 1);
@@ -104,11 +104,7 @@ class PolynomialParser
 
         $degree = 0;
         if (!empty($matches[5])) {
-            if (!empty($matches[6])) {
-                $degree = (int) $matches[6];
-            } else {
-                $degree = 1;
-            }
+            $degree = (int) ($matches[6] ?? 1);
         }
 
         return [
