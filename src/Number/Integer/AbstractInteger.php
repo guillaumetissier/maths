@@ -10,6 +10,7 @@ use Guillaumetissier\Maths\Number\ComparableNumber;
 use Guillaumetissier\Maths\Number\CompareTrait;
 use Guillaumetissier\Maths\Number\Decimal\DecimalImmutable;
 use Guillaumetissier\Maths\Number\Decimal\DecimalInterface;
+use Guillaumetissier\Maths\Number\Helper\IntegerParser;
 use Guillaumetissier\Maths\Number\Rational\RationalImmutable;
 use Guillaumetissier\Maths\Number\Rational\RationalInterface;
 use Guillaumetissier\Maths\Number\Real\RealImmutable;
@@ -34,7 +35,7 @@ abstract class AbstractInteger implements IntegerInterface, \JsonSerializable, S
         $value = trim($value);
 
         if (preg_match('#^-?\d+$#', $value)) {
-            return new static((int) $value);
+            return new static(IntegerParser::parse($value));
         }
 
         throw new \InvalidArgumentException(sprintf('Invalid integer string "%s".', $value));

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Guillaumetissier\Maths\Polynomial;
 
 use Guillaumetissier\Maths\Exceptions\InvalidPolynomialException;
+use Guillaumetissier\Maths\Number\Helper\IntegerParser;
 use Guillaumetissier\Maths\Number\Rational\RationalImmutable;
 
 class PolynomialParser
@@ -22,6 +23,11 @@ class PolynomialParser
     {
         if (empty($string)) {
             return [];
+        }
+
+        // Spaces are dropped below: "2 3x" must not become "23x".
+        if (preg_match('#\d\s+\d#', $string)) {
+            throw new InvalidPolynomialException("Terme invalide: '$string'");
         }
 
         $result = [];
@@ -80,36 +86,28 @@ class PolynomialParser
      */
     private static function parseTerm(string $term): array
     {
-        // Pattern to capture coefficient and degree from term: [coefficient][x][^degree]
+        // Pattern to capture coefficient and degree from term: [coefficient][. or *][x][^degree]
         // example : -3.4*x^2
-        // 0 => -3.4x^2
         // 1 => -3.4 => coef
-        // 2 => 3.4
-        // 3 => .4
-        // 4 => *
-        // 5 => x
-        // 6 => 2 => degree
-        $pattern = '#^(-?(\d+([./]\d+)?))?([.*])?([xX])?(?:\^(-?\d+))?$#';
+        // 2 => x
+        // 3 => 2 => degree
+        // A separator needs a coefficient before it, and a degree needs x. "2." is accepted as a constant.
+        $pattern = '#^(-?\d+(?:[./]\d+)?)?(?:(?:(?<=\d)[.*])?(x)(?:\^(\d+))?|(?<=\d)\.)?$#';
 
         if (!preg_match($pattern, $term, $matches)) {
             throw new InvalidPolynomialException("Terme invalide: '$term'");
         }
 
-        $coefficient = RationalImmutable::zero();
-        if ('' !== ($matches[1] ?? '')) {
-            $coefficient = RationalImmutable::parse($matches[1]);
-        } elseif (isset($matches[2])) {
-            $coefficient = RationalImmutable::of('-' === $term[0] ? -1 : 1);
-        }
+        $coefficient = $matches[1] ?? '';
+        $defaultDegree = isset($matches[2]) ? 1 : 0;
 
-        $degree = 0;
-        if (!empty($matches[5])) {
-            $degree = (int) ($matches[6] ?? 1);
+        try {
+            return [
+                'coefficient' => '' === $coefficient ? RationalImmutable::of(1) : RationalImmutable::parse($coefficient),
+                'degree' => isset($matches[3]) ? IntegerParser::parse($matches[3]) : $defaultDegree,
+            ];
+        } catch (\InvalidArgumentException $e) {
+            throw new InvalidPolynomialException("Terme invalide: '$term'", 0, $e);
         }
-
-        return [
-            'coefficient' => $coefficient,
-            'degree' => $degree,
-        ];
     }
 }
