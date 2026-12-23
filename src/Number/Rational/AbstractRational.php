@@ -10,6 +10,7 @@ use Guillaumetissier\Maths\Number\ComparableNumber;
 use Guillaumetissier\Maths\Number\CompareTrait;
 use Guillaumetissier\Maths\Number\Decimal\DecimalImmutable;
 use Guillaumetissier\Maths\Number\Decimal\DecimalInterface;
+use Guillaumetissier\Maths\Number\Helper\IntegerParser;
 use Guillaumetissier\Maths\Number\Integer\IntegerImmutable;
 use Guillaumetissier\Maths\Number\Integer\IntegerInterface;
 use Guillaumetissier\Maths\Number\Real\RealImmutable;
@@ -54,18 +55,22 @@ abstract class AbstractRational implements RationalInterface, \JsonSerializable,
         $value = trim($value);
 
         if (preg_match('#^(-?\d+)\s*/\s*(-?\d+)$#', $value, $matches)) {
-            return new static((int) $matches[1], (int) $matches[2]);
+            return new static(self::parseInteger($matches[1]), self::parseInteger($matches[2]));
         }
 
-        if (preg_match('#^(-?\d+)\s*\.\s*(-?\d+)$#', $value, $matches)) {
-            $length = strlen($value);
-            $pointPosition = strpos($value, '.');
+        if (preg_match('#^(-?\d+)\.(\d+)$#', $value, $matches)) {
+            $fraction = rtrim($matches[2], '0');
 
-            return new static(intval(str_replace('.', '', $value)), 10 ** ($length - $pointPosition - 1));
+            // 10 ** 19 does not fit in a 64-bit integer.
+            if (strlen($fraction) >= strlen((string) PHP_INT_MAX)) {
+                throw new \InvalidArgumentException(sprintf('Rational string "%s" has too many decimals.', $value));
+            }
+
+            return new static(self::parseInteger($matches[1].$fraction), 10 ** strlen($fraction));
         }
 
         if (preg_match('#^-?\d+$#', $value)) {
-            return new static((int) $value, 1);
+            return new static(self::parseInteger($value), 1);
         }
 
         throw new \InvalidArgumentException(sprintf('Invalid rational string "%s".', $value));
@@ -224,6 +229,20 @@ abstract class AbstractRational implements RationalInterface, \JsonSerializable,
         $this->denominator = intdiv($denominator, $gcd);
 
         return $this;
+    }
+
+    /**
+     * PHP_INT_MIN is rejected: its absolute value, needed to reduce the fraction, does not fit in an int.
+     */
+    private static function parseInteger(string $value): int
+    {
+        $integer = IntegerParser::parse($value);
+
+        if (PHP_INT_MIN === $integer) {
+            throw new \InvalidArgumentException(sprintf('Integer string "%s" is out of range.', $value));
+        }
+
+        return $integer;
     }
 
     private static function gcd(int $a, int $b): int

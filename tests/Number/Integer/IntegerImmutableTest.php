@@ -221,4 +221,39 @@ final class IntegerImmutableTest extends TestCase
         yield [IntegerImmutable::parse('-1'), 1];
         yield [IntegerImmutable::of(12345), -12345];
     }
+
+    /**
+     * @dataProvider dataParseThrowsOnInvalidString
+     */
+    public function testParseThrowsOnInvalidString(string $value): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        IntegerImmutable::parse($value);
+    }
+
+    public static function dataParseThrowsOnInvalidString(): \Generator
+    {
+        yield 'above PHP_INT_MAX' => ['9223372036854775808'];
+        yield 'below PHP_INT_MIN' => ['-9223372036854775809'];
+        yield 'decimal' => ['1.5'];
+        yield 'empty string' => [''];
+    }
+
+    /**
+     * @dataProvider dataParse
+     */
+    public function testParse(string $value, int $expected): void
+    {
+        $this->assertSame($expected, IntegerImmutable::parse($value)->val());
+    }
+
+    public static function dataParse(): \Generator
+    {
+        yield 'PHP_INT_MAX' => [(string) PHP_INT_MAX, PHP_INT_MAX];
+        yield 'PHP_INT_MIN' => [(string) PHP_INT_MIN, PHP_INT_MIN];
+        yield 'negative zero' => ['-0', 0];
+        yield 'only zeros' => ['000', 0];
+        yield 'leading zeros' => ['007', 7];
+    }
 }

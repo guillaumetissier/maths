@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-23
+
+### Changed
+
+- **Breaking:** `parse()` now rejects invalid strings instead of silently returning a wrong number.
+  - `Decimal` throws an `\InvalidArgumentException` for strings such as `abc`, `1.2.3`, `1e3` or an empty string. `.5`, `5.` and `+1.5` are still accepted.
+  - `Rational` throws an `\InvalidArgumentException` for strings such as `1.-5` or `1 . 5`.
+  - `Polynomial` throws an `InvalidPolynomialException` for strings such as `2^3`, `.`, `2*`, `*x`, `2x +` or `2 3x`. Spaces between digits are rejected too (`1 000x`).
+- **Breaking:** `parse()` now throws when a number does not fit in a PHP integer, instead of clamping it to `PHP_INT_MAX` or failing with a `\TypeError`.
+- **Breaking:** `Polynomial::parse()` throws an `InvalidPolynomialException` instead of an `\InvalidArgumentException` for a zero denominator (`1/0x`).
+
+### Fixed
+
+- `parse()` failed or returned a wrong value for decimals with many trailing zeros (`1.50000000000000000000000`).
+
 ## [0.3.2] - 2026-12-23
 
 ### Fixed

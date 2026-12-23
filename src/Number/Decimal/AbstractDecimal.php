@@ -6,6 +6,7 @@ use Guillaumetissier\Maths\Exceptions\ConversionException;
 use Guillaumetissier\Maths\Exceptions\InvalidTypeException;
 use Guillaumetissier\Maths\Number\ComparableNumber;
 use Guillaumetissier\Maths\Number\CompareTrait;
+use Guillaumetissier\Maths\Number\Helper\IntegerParser;
 use Guillaumetissier\Maths\Number\Integer\IntegerImmutable;
 use Guillaumetissier\Maths\Number\Integer\IntegerInterface;
 use Guillaumetissier\Maths\Number\Rational\RationalImmutable;
@@ -35,14 +36,14 @@ abstract class AbstractDecimal implements DecimalInterface, \JsonSerializable, \
     public static function parse(string $value): static
     {
         $value = trim($value);
-        $length = strlen($value);
-        $pointPosition = strpos($value, '.');
 
-        if (false === $pointPosition) {
-            return new static(intval($value), 0);
+        if (!preg_match('#^([+-]?)(?=\.?\d)(\d*)(?:\.(\d*))?$#', $value, $matches)) {
+            throw new \InvalidArgumentException(sprintf('Invalid decimal string "%s".', $value));
         }
 
-        return new static(intval(str_replace('.', '', $value)), $length - $pointPosition - 1);
+        $fraction = rtrim($matches[3] ?? '', '0');
+
+        return new static(IntegerParser::parse($matches[1].'0'.$matches[2].$fraction), strlen($fraction));
     }
 
     public function value(): int
