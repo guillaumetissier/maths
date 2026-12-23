@@ -25,7 +25,7 @@ abstract class AbstractVector implements VectorInterface, \JsonSerializable, \St
         }
 
         $this->components = array_map(
-            static fn (mixed $value): float => is_scalar($value) ? floatval($value) : 0.0,
+            static fn (int|float|string $value): float => (float) $value,
             array_values($components)
         );
     }

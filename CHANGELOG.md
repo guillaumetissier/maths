@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - README: installation, usage of every type, formats accepted by `parse()` and known limits.
+- GitHub Actions workflow, on every pull request and every push to `main`: PHPUnit on PHP 8.1 to 8.5 (plus lowest dependencies on PHP 8.1), PHPStan and PHP CS Fixer.
 
 ## [0.4.0] - 2026-12-23
 
