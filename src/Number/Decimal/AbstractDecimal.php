@@ -43,7 +43,7 @@ abstract class AbstractDecimal implements DecimalInterface, \JsonSerializable, \
 
         $fraction = rtrim($matches[3] ?? '', '0');
 
-        return new static(IntegerParser::parse($matches[1].$matches[2].$fraction), strlen($fraction));
+        return new static(IntegerParser::parse($matches[1].'0'.$matches[2].$fraction), strlen($fraction));
     }
 
     public function value(): int

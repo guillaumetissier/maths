@@ -25,8 +25,8 @@ class PolynomialParser
             return [];
         }
 
-        // Spaces are dropped below: "2 3x" must not become "23x".
-        if (preg_match('#\d\s+\d#', $string)) {
+        // Spaces are dropped below: "2 3x" must not become "23x". A trailing "+" lacks a term.
+        if (preg_match('#\d\s+\d|\+\s*$#', $string)) {
             throw new InvalidPolynomialException("Terme invalide: '$string'");
         }
 
@@ -40,7 +40,12 @@ class PolynomialParser
             ['coefficient' => $coef, 'degree' => $deg] = self::parseTerm($term);
 
             if (isset($coefficients[$deg])) {
-                $coefficients[$deg] = $coefficients[$deg]->add($coef);
+                try {
+                    $coefficients[$deg] = $coefficients[$deg]->add($coef);
+                } catch (\TypeError $e) {
+                    // Integer overflow: PHP turned the sum into a float.
+                    throw new InvalidPolynomialException("Terme invalide: '$term'", 0, $e);
+                }
             } else {
                 $coefficients[$deg] = $coef;
             }

@@ -55,7 +55,7 @@ abstract class AbstractRational implements RationalInterface, \JsonSerializable,
         $value = trim($value);
 
         if (preg_match('#^(-?\d+)\s*/\s*(-?\d+)$#', $value, $matches)) {
-            return new static(IntegerParser::parse($matches[1]), IntegerParser::parse($matches[2]));
+            return new static(self::parseInteger($matches[1]), self::parseInteger($matches[2]));
         }
 
         if (preg_match('#^(-?\d+)\.(\d+)$#', $value, $matches)) {
@@ -66,11 +66,11 @@ abstract class AbstractRational implements RationalInterface, \JsonSerializable,
                 throw new \InvalidArgumentException(sprintf('Rational string "%s" has too many decimals.', $value));
             }
 
-            return new static(IntegerParser::parse($matches[1].$fraction), 10 ** strlen($fraction));
+            return new static(self::parseInteger($matches[1].$fraction), 10 ** strlen($fraction));
         }
 
         if (preg_match('#^-?\d+$#', $value)) {
-            return new static(IntegerParser::parse($value), 1);
+            return new static(self::parseInteger($value), 1);
         }
 
         throw new \InvalidArgumentException(sprintf('Invalid rational string "%s".', $value));
@@ -229,6 +229,20 @@ abstract class AbstractRational implements RationalInterface, \JsonSerializable,
         $this->denominator = intdiv($denominator, $gcd);
 
         return $this;
+    }
+
+    /**
+     * PHP_INT_MIN is rejected: its absolute value, needed to reduce the fraction, does not fit in an int.
+     */
+    private static function parseInteger(string $value): int
+    {
+        $integer = IntegerParser::parse($value);
+
+        if (PHP_INT_MIN === $integer) {
+            throw new \InvalidArgumentException(sprintf('Integer string "%s" is out of range.', $value));
+        }
+
+        return $integer;
     }
 
     private static function gcd(int $a, int $b): int

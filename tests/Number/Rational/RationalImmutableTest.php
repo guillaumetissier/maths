@@ -317,4 +317,61 @@ final class RationalImmutableTest extends TestCase
 
         RationalImmutable::fromFloat((float) PHP_INT_MIN, 0);
     }
+
+    /**
+     * @dataProvider dataParseThrowsOnInvalidString
+     */
+    public function testParseThrowsOnInvalidString(string $value): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        RationalImmutable::parse($value);
+    }
+
+    public static function dataParseThrowsOnInvalidString(): \Generator
+    {
+        yield 'negative fraction part' => ['1.-5'];
+        yield 'spaces around point' => ['1 . 5'];
+        yield 'integer out of range' => ['99999999999999999999'];
+        yield 'denominator out of range' => ['1/99999999999999999999'];
+        yield 'decimal out of range' => ['99999999999999999999.5'];
+        yield 'too many decimals' => ['0.0000000000000000000001'];
+        yield 'zero denominator' => ['1/0'];
+    }
+
+    /**
+     * @dataProvider dataParseNormalizesString
+     */
+    public function testParseNormalizesString(string $value, int $numerator, int $denominator): void
+    {
+        $r = RationalImmutable::parse($value);
+
+        $this->assertSame($numerator, $r->numerator());
+        $this->assertSame($denominator, $r->denominator());
+    }
+
+    public static function dataParseNormalizesString(): \Generator
+    {
+        yield 'negative decimal' => ['-0.25', -1, 4];
+        yield 'spaced fraction, negative denominator' => ['6 / -8', -3, 4];
+        yield 'many trailing zeros' => ['1.50000000000000000000000', 3, 2];
+        yield '18 decimals' => ['0.000000000000000001', 1, 1000000000000000000];
+    }
+
+    /**
+     * @dataProvider dataParseLowestInteger
+     */
+    public function testParseRejectsLowestInteger(string $string): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        RationalImmutable::parse($string);
+    }
+
+    public static function dataParseLowestInteger(): \Generator
+    {
+        yield 'integer' => ['-9223372036854775808'];
+        yield 'decimal' => ['-922337203685477580.8'];
+        yield 'denominator' => ['1/-9223372036854775808'];
+    }
 }

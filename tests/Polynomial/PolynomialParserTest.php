@@ -129,4 +129,99 @@ class PolynomialParserTest extends TestCase
             'cancelled terms' => ['x - x', '0'],
         ];
     }
+
+    /**
+     * @dataProvider dataParseThrowsOnInvalidTerm
+     */
+    public function testParseThrowsOnInvalidTerm(string $input): void
+    {
+        $this->expectException(InvalidPolynomialException::class);
+
+        PolynomialParser::parse($input);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function dataParseThrowsOnInvalidTerm(): array
+    {
+        return [
+            'degree without x' => ['2^3'],
+            'degree zero without x' => ['2^0'],
+            'lone degree' => ['^2'],
+            'lone point' => ['.'],
+            'lone asterisk' => ['*'],
+            'point before x' => ['.x'],
+            'asterisk before x' => ['*x'],
+            'trailing asterisk' => ['2*'],
+            'missing degree' => ['x^'],
+            'space between coefficient digits' => ['2 3x'],
+            'space between degree digits' => ['x^1 0'],
+            'zero denominator' => ['1/0x'],
+            'coefficient out of range' => ['99999999999999999999x'],
+            'degree out of range' => ['x^99999999999999999999'],
+        ];
+    }
+
+    public function testParseKeepsPreviousException(): void
+    {
+        try {
+            PolynomialParser::parse('1/0x');
+            $this->fail('Expected InvalidPolynomialException');
+        } catch (InvalidPolynomialException $e) {
+            $this->assertInstanceOf(\InvalidArgumentException::class, $e->getPrevious());
+        }
+    }
+
+    /**
+     * @throws InvalidPolynomialException
+     *
+     * @dataProvider dataParseLenientSyntax
+     */
+    public function testParseLenientSyntax(string $input, string $expected): void
+    {
+        $this->assertSame($expected, (string) Polynomial::parse($input));
+        $this->assertSame($expected, (string) PolynomialImmutable::parse($input));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function dataParseLenientSyntax(): array
+    {
+        return [
+            'trailing point on constant' => ['2.', '2'],
+            'spaced asterisks' => ['2 * x ** 2', '2x^2'],
+            'spaced fraction coefficient' => ['x^2 - 1 / 2 x', 'x^2 + -1/2x'],
+            'capital x and point separator' => ['-X + 1.5.x', '1/2x'],
+            'negated degree zero' => ['-x^0', '-1'],
+            'point separator and double plus' => ['2.x^2 + + 3x', '2x^2 + 3x'],
+            'empty string' => ['', '0'],
+        ];
+    }
+
+    /**
+     * @dataProvider dataParseMissingTermOrOverflow
+     */
+    public function testParseRejectsMissingTermOrOverflow(string $input): void
+    {
+        $this->expectException(InvalidPolynomialException::class);
+
+        PolynomialParser::parse($input);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function dataParseMissingTermOrOverflow(): array
+    {
+        return [
+            'plus only' => ['+'],
+            'several plus' => ['+ +'],
+            'trailing plus' => ['2x + '],
+            'lowest integer' => ['-9223372036854775808x'],
+            'sum of like terms overflows' => ['9223372036854775807x + x'],
+            'space as thousands separator' => ['1 000x'],
+        ];
+    }
 }

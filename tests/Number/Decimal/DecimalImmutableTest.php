@@ -262,4 +262,55 @@ final class DecimalImmutableTest extends TestCase
         $this->assertSame(500, $d->value());
         $this->assertSame(0, $d->scale());
     }
+
+    /**
+     * @dataProvider dataParseThrowsOnInvalidString
+     */
+    public function testParseThrowsOnInvalidString(string $value): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        DecimalImmutable::parse($value);
+    }
+
+    public static function dataParseThrowsOnInvalidString(): \Generator
+    {
+        yield 'letters' => ['abc'];
+        yield 'empty string' => [''];
+        yield 'lone point' => ['.'];
+        yield 'lone sign' => ['-'];
+        yield 'two points' => ['1.2.3'];
+        yield 'exponent' => ['1e3'];
+        yield 'exponent with decimals' => ['1.5e3'];
+        yield 'comma separator' => ['1,5'];
+        yield 'space after sign' => ['- 5'];
+        yield 'out of range' => ['99999999999999999999.5'];
+    }
+
+    /**
+     * @dataProvider dataParseNormalizesString
+     */
+    public function testParseNormalizesString(string $value, string $expected): void
+    {
+        $this->assertSame($expected, (string) DecimalImmutable::parse($value));
+    }
+
+    public static function dataParseNormalizesString(): \Generator
+    {
+        yield 'no integer part' => ['.5', '0.5'];
+        yield 'no fraction' => ['5.', '5'];
+        yield 'plus sign' => ['+1.5', '1.5'];
+        yield 'negative without integer part' => ['-.5', '-0.5'];
+        yield 'leading and trailing zeros' => ['007.50', '7.5'];
+        yield 'negative zero' => ['-0', '0'];
+        yield 'many trailing zeros' => ['1.50000000000000000000000', '1.5'];
+        yield 'many decimals' => ['0.0000000000000000000001', '0.0000000000000000000001'];
+    }
+
+    public function testParseZeroWithoutIntegerPart(): void
+    {
+        foreach (['.0', '.00', '+.0', '-.0'] as $string) {
+            $this->assertSame('0', (string) DecimalImmutable::parse($string));
+        }
+    }
 }
