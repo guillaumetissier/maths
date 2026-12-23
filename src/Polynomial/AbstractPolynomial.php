@@ -46,7 +46,11 @@ class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInter
 
     public function deg(): int
     {
-        return count($this->coefficients) - 1;
+        if (empty($this->coefficients)) {
+            return 0;
+        }
+
+        return max(array_keys($this->coefficients));
     }
 
     public function coef(int $degree): RationalInterface
@@ -105,7 +109,7 @@ class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInter
             $result[$i] = $this->coef($i)->add($polynomial->coef($i));
         }
 
-        return $result;
+        return $this->normalizeCoefficients($result);
     }
 
     /**
@@ -118,7 +122,7 @@ class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInter
             $result[$i] = $this->coef($i)->sub($polynomial->coef($i));
         }
 
-        return $result;
+        return $this->normalizeCoefficients($result);
     }
 
     /**
@@ -138,7 +142,7 @@ class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInter
             }
         }
 
-        return $result;
+        return $this->normalizeCoefficients($result);
     }
 
     /**
@@ -176,8 +180,8 @@ class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInter
         }
 
         return [
-            'quotient' => $quotient,
-            'remainder' => array_slice($remainder, 0, $divisorDegree),
+            'quotient' => $this->normalizeCoefficients($quotient),
+            'remainder' => $this->normalizeCoefficients(array_slice($remainder, 0, $divisorDegree)),
         ];
     }
 
@@ -202,14 +206,20 @@ class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInter
      *
      * @return array<RationalInterface>
      */
-    protected function normalizeCoefficients(array $coefficients): array
+    private function normalizeCoefficients(array $coefficients): array
     {
-        $degree = [] === $coefficients ? 0 : max(array_keys($coefficients));
-        while ($degree > 0 && (!isset($coefficients[$degree]) || $coefficients[$degree]->isZero())) {
-            --$degree;
+        $degree = 0;
+        foreach ($coefficients as $i => $coefficient) {
+            if (!is_int($i)) {
+                throw new \InvalidArgumentException('Polynomial coefficients must be indexed by degree.');
+            }
+
+            if (!$coefficient->isZero()) {
+                $degree = max($degree, $i);
+            }
         }
 
-        $normalized = $this->zeroPolynomialOfDegree(max(0, $degree));
+        $normalized = $this->zeroPolynomialOfDegree($degree);
         foreach ($normalized as $i => $zero) {
             $normalized[$i] = $coefficients[$i] ?? $zero;
         }

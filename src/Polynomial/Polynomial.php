@@ -8,35 +8,35 @@ class Polynomial extends AbstractPolynomial
 {
     public function add(PolynomialInterface $polynomial): Polynomial
     {
-        $this->coefficients = $this->normalizeCoefficients($this->addition($polynomial));
+        $this->coefficients = $this->addition($polynomial);
 
         return $this;
     }
 
     public function sub(PolynomialInterface $polynomial): Polynomial
     {
-        $this->coefficients = $this->normalizeCoefficients($this->subtraction($polynomial));
+        $this->coefficients = $this->subtraction($polynomial);
 
         return $this;
     }
 
     public function mul(PolynomialInterface $polynomial): Polynomial
     {
-        $this->coefficients = $this->normalizeCoefficients($this->multiplication($polynomial));
+        $this->coefficients = $this->multiplication($polynomial);
 
         return $this;
     }
 
     public function div(PolynomialInterface $polynomial): Polynomial
     {
-        $this->coefficients = $this->normalizeCoefficients($this->division($polynomial)['quotient']);
+        $this->coefficients = $this->division($polynomial)['quotient'];
 
         return $this;
     }
 
     public function mod(PolynomialInterface $polynomial): Polynomial
     {
-        $this->coefficients = $this->normalizeCoefficients($this->division($polynomial)['remainder']);
+        $this->coefficients = $this->division($polynomial)['remainder'];
 
         return $this;
     }

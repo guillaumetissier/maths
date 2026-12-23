@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Guillaumetissier\Maths\Tests\Number\Rational;
 
+use Guillaumetissier\Maths\Exceptions\ConversionException;
 use Guillaumetissier\Maths\Number\AdditiveNumber;
 use Guillaumetissier\Maths\Number\ComparableNumber;
 use Guillaumetissier\Maths\Number\Decimal\Decimal;
@@ -256,5 +257,64 @@ final class RationalImmutableTest extends TestCase
         yield [RationalImmutable::parse('14/-21'), 2, 3];
         yield [RationalImmutable::parse('-3 / -6'), -1, 2];
         yield [RationalImmutable::parse('-3/4'), 3, 4];
+    }
+
+    /**
+     * @dataProvider dataToDecimalThrows
+     */
+    public function testToDecimalThrows(RationalImmutable $r): void
+    {
+        $this->expectException(ConversionException::class);
+
+        $r->toDecimal();
+    }
+
+    public static function dataToDecimalThrows(): \Generator
+    {
+        yield 'integer overflow' => [RationalImmutable::of(PHP_INT_MAX, 2)];
+        yield 'non terminating decimal' => [RationalImmutable::of(1, 3)];
+    }
+
+    public function testToDecimalWithLargeScaleIsExact(): void
+    {
+        $this->assertSame('0.00000095367431640625', (string) RationalImmutable::of(1, 2 ** 20)->toDecimal());
+    }
+
+    public function testToIntegerThrowsWhenNotExact(): void
+    {
+        $this->expectException(ConversionException::class);
+
+        RationalImmutable::of(1, 2)->toInteger();
+    }
+
+    /**
+     * @dataProvider dataFromFloatTooLarge
+     */
+    public function testFromFloatTooLarge(float $value): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        RationalImmutable::fromFloat($value);
+    }
+
+    public static function dataFromFloatTooLarge(): \Generator
+    {
+        yield 'positive' => [1e10];
+        yield 'negative' => [-1e10];
+    }
+
+    public function testFromFloatLargeValueWithLowerPrecision(): void
+    {
+        $r = RationalImmutable::fromFloat(1e10, 2);
+
+        $this->assertSame(10000000000, $r->numerator());
+        $this->assertSame(1, $r->denominator());
+    }
+
+    public function testFromFloatRejectsLowestInteger(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        RationalImmutable::fromFloat((float) PHP_INT_MIN, 0);
     }
 }

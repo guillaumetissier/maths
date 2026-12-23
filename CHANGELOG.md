@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.3.2] - 2026-12-23
+
+### Fixed
+
+- Polynomial parsing: a zero coefficient (`0x^2`) was read as 1, and `x^0` was read as `x`.
+- Polynomial degree was wrong when the highest terms cancelled out or were zero, which could make a later division fail.
+- `div()` and `mod()` crashed on the zero polynomial and on polynomials built from sparse coefficients.
+- `fromIntegers()` now throws an `\InvalidArgumentException` when a coefficient has a non-integer key.
+- The zero polynomial is now displayed as `0` instead of an empty string.
+- `Decimal::parse()` returned a wrong value when the string had trailing whitespace.
+- Decimals created with a negative scale were displayed incorrectly; they are now stored with a zero scale (`Decimal::of(5, -2)` has value 500).
+- `Rational::toDecimal()` and `Rational::fromFloat()` returned a wrong value on integer overflow (for `fromFloat()`, from about 9.2e8 at the default precision); they now throw a `ConversionException` and an `\InvalidArgumentException` respectively.
+- `Rational::toInteger()` and `Rational::toDecimal()` now throw the documented `ConversionException` (still a `\LogicException`).
+- Matrices built from arrays with non-sequential keys crashed on access; integer keys are read in key order.
+- `Gcd::calculate()` could return a negative number.

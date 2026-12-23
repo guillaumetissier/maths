@@ -80,8 +80,8 @@ abstract class AbstractRational implements RationalInterface, \JsonSerializable,
         $factor = 10 ** $precision;
         $numerator = round($value * $factor);
 
-        // (float) PHP_INT_MAX rounds up to 2^63, which is already out of range.
-        if ($numerator >= (float) PHP_INT_MAX || $numerator < (float) PHP_INT_MIN) {
+        // (float) PHP_INT_MAX rounds up to 2^63, and -2^63 has no integer absolute value.
+        if ($numerator >= (float) PHP_INT_MAX || $numerator <= (float) PHP_INT_MIN) {
             throw new \InvalidArgumentException('Float value is too large for the given precision.');
         }
 

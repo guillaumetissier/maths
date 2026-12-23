@@ -162,4 +162,38 @@ final class MatrixTest extends TestCase
         $expected = "(1, 2)\n(3, 4)";
         $this->assertSame($expected, (string) $matrix);
     }
+
+    /**
+     * @param array<array<float>> $data
+     *
+     * @dataProvider dataConstructReindexes
+     */
+    public function testConstructReindexes(array $data): void
+    {
+        $matrix = new Matrix($data);
+
+        $this->assertSame(1.0, $matrix->get(0, 0));
+        $this->assertSame([1.0, 2.0], $matrix->row(0));
+        $this->assertSame([[1.0, 2.0]], $matrix->toArray());
+    }
+
+    public static function dataConstructReindexes(): \Generator
+    {
+        yield 'non-list rows and columns' => [[5 => [1 => 1.0, 2 => 2.0]]];
+        yield 'string keys' => [['a' => ['x' => 1.0, 'y' => 2.0]]];
+    }
+
+    public function testUnorderedKeysAreReadInKeyOrder(): void
+    {
+        $m = new Matrix([1 => [1 => 4.0, 0 => 3.0], 0 => [1 => 2.0, 0 => 1.0]]);
+
+        $this->assertSame([[1.0, 2.0], [3.0, 4.0]], $m->toArray());
+    }
+
+    public function testStringKeysKeepInsertionOrder(): void
+    {
+        $m = new Matrix(['b' => ['y' => 1.0, 'x' => 2.0], 'a' => ['y' => 3.0, 'x' => 4.0]]);
+
+        $this->assertSame([[1.0, 2.0], [3.0, 4.0]], $m->toArray());
+    }
 }

@@ -234,4 +234,32 @@ final class DecimalImmutableTest extends TestCase
 
         $this->assertSame('2.6', (string) $d);
     }
+
+    /**
+     * @dataProvider dataParseTrimsWhitespace
+     */
+    public function testParseTrimsWhitespace(string $input): void
+    {
+        $d = DecimalImmutable::parse($input);
+
+        $this->assertSame(15, $d->value());
+        $this->assertSame(1, $d->scale());
+        $this->assertSame('1.5', (string) $d);
+    }
+
+    public static function dataParseTrimsWhitespace(): \Generator
+    {
+        yield 'trailing space' => ['1.5 '];
+        yield 'leading space' => [' 1.5'];
+        yield 'trailing newline' => ["1.5\n"];
+    }
+
+    public function testOfWithNegativeScale(): void
+    {
+        $d = DecimalImmutable::of(5, -2);
+
+        $this->assertSame('500', (string) $d);
+        $this->assertSame(500, $d->value());
+        $this->assertSame(0, $d->scale());
+    }
 }
