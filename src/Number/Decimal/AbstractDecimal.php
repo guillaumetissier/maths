@@ -34,6 +34,7 @@ abstract class AbstractDecimal implements DecimalInterface, \JsonSerializable, \
 
     public static function parse(string $value): static
     {
+        $value = trim($value);
         $length = strlen($value);
         $pointPosition = strpos($value, '.');
 
@@ -137,6 +138,11 @@ abstract class AbstractDecimal implements DecimalInterface, \JsonSerializable, \
      */
     protected function reduceDecimal(int $value, int $scale): array
     {
+        if ($scale < 0) {
+            $value *= 10 ** -$scale;
+            $scale = 0;
+        }
+
         while ($scale > 0 && 0 === $value % 10) {
             $value /= 10;
             --$scale;

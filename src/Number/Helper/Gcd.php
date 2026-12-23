@@ -10,6 +10,6 @@ class Gcd
             [$a, $b] = [$b, $a % $b];
         }
 
-        return $a;
+        return abs($a);
     }
 }

@@ -4,6 +4,8 @@ namespace Guillaumetissier\Maths\Tests\Polynomial;
 
 use Guillaumetissier\Maths\Exceptions\InvalidPolynomialException;
 use Guillaumetissier\Maths\Number\Rational\RationalInterface;
+use Guillaumetissier\Maths\Polynomial\Polynomial;
+use Guillaumetissier\Maths\Polynomial\PolynomialImmutable;
 use Guillaumetissier\Maths\Polynomial\PolynomialParser;
 use PHPUnit\Framework\TestCase;
 
@@ -98,5 +100,33 @@ class PolynomialParserTest extends TestCase
     {
         $this->expectException(InvalidPolynomialException::class);
         PolynomialParser::parse('2x^2 + y + 5');
+    }
+
+    /**
+     * @throws InvalidPolynomialException
+     *
+     * @dataProvider dataParseExplicitZeros
+     */
+    public function testParseExplicitZeros(string $input, string $expected): void
+    {
+        $this->assertSame($expected, (string) Polynomial::parse($input));
+        $this->assertSame($expected, (string) PolynomialImmutable::parse($input));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function dataParseExplicitZeros(): array
+    {
+        return [
+            'zero coefficient on x^2' => ['0x^2 + 1', '1'],
+            'decimal zero coefficient on x' => ['0.0x + 1', '1'],
+            'only a zero term' => ['0x', '0'],
+            'explicit degree zero' => ['3x^0', '3'],
+            'x^0 with x' => ['x^0 + x', 'x + 1'],
+            'empty string' => ['', '0'],
+            'zero' => ['0', '0'],
+            'cancelled terms' => ['x - x', '0'],
+        ];
     }
 }

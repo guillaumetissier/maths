@@ -145,5 +145,128 @@ class PolynomialTest extends TestCase
             Polynomial::parse('x^2 - 3'),
             '4x^2 + -3x + 14',
         ];
+
+        yield 'divisor degree lowered by cancellation' => [
+            Polynomial::parse('x^2'),
+            Polynomial::parse('x^2 + x')->sub(Polynomial::parse('x^2')),
+            'x',
+        ];
+
+        yield 'zero dividend' => [
+            Polynomial::parse('0'),
+            Polynomial::parse('2'),
+            '0',
+        ];
+
+        yield 'sparse dividend' => [
+            Polynomial::fromIntegers([2 => 1], false),
+            Polynomial::parse('x + 1'),
+            'x + -1',
+        ];
+    }
+
+    /**
+     * @dataProvider dataDegreeAfterCancellation
+     */
+    public function testDegreeAfterCancellation(Polynomial $p, int $expectedDegree, string $expected): void
+    {
+        $this->assertSame($expectedDegree, $p->deg());
+        $this->assertSame($expected, (string) $p->dominantCoef());
+        $this->assertSame($expected, (string) $p);
+    }
+
+    public static function dataDegreeAfterCancellation(): \Generator
+    {
+        yield 'sub down to a constant' => [Polynomial::parse('x^2 + 1')->sub(Polynomial::parse('x^2')), 0, '1'];
+        yield 'fromIntegers leading zeros' => [Polynomial::fromIntegers([0, 0, 1]), 0, '1'];
+    }
+
+    /**
+     * @dataProvider dataCancelLeadingTerm
+     */
+    public function testCancelLeadingTerm(Polynomial $p): void
+    {
+        $this->assertSame(1, $p->deg());
+        $this->assertSame('1', (string) $p->dominantCoef());
+        $this->assertSame('x', (string) $p);
+    }
+
+    public static function dataCancelLeadingTerm(): \Generator
+    {
+        yield 'sub' => [Polynomial::parse('x^2 + x')->sub(Polynomial::parse('x^2'))];
+        yield 'add' => [Polynomial::parse('x^2 + x')->add(Polynomial::parse('-1x^2'))];
+    }
+
+    /**
+     * @dataProvider dataMod
+     */
+    public function testMod(Polynomial $p1, PolynomialInterface $p2, string $expected): void
+    {
+        $result = $p1->mod($p2);
+
+        $this->assertSame($expected, (string) $p1);
+        $this->assertSame($expected, (string) $result);
+    }
+
+    public static function dataMod(): \Generator
+    {
+        yield 'with remainder' => [
+            Polynomial::parse('4x^4 - 3x^3 + 2x^2 + x - 5'),
+            Polynomial::parse('x^2 - 3'),
+            '-8x + 37',
+        ];
+
+        yield 'exact division' => [
+            Polynomial::parse('x^2 - 1'),
+            PolynomialImmutable::parse('x - 1'),
+            '0',
+        ];
+
+        yield 'dividend of lower degree' => [
+            Polynomial::parse('x + 1'),
+            Polynomial::parse('x^2'),
+            'x + 1',
+        ];
+
+        yield 'zero dividend' => [
+            Polynomial::parse('0'),
+            Polynomial::parse('2'),
+            '0',
+        ];
+
+        yield 'sparse dividend' => [
+            Polynomial::fromIntegers([2 => 1], false),
+            Polynomial::parse('x + 1'),
+            '1',
+        ];
+    }
+
+    /**
+     * @dataProvider dataDivisionByZero
+     */
+    public function testDivisionByZero(string $operation): void
+    {
+        $this->expectException(\DivisionByZeroError::class);
+
+        Polynomial::parse('x')->{$operation}(Polynomial::parse('0'));
+    }
+
+    public static function dataDivisionByZero(): \Generator
+    {
+        yield 'div' => ['div'];
+        yield 'mod' => ['mod'];
+    }
+
+    public function testFromIntegersRejectsStringKeys(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        Polynomial::fromIntegers(['c' => 0], false);
+    }
+
+    public function testModByConstantHasDegreeZero(): void
+    {
+        $this->assertSame(0, Polynomial::parse('x^2 + 1')->mod(Polynomial::parse('2'))->deg());
+        $this->assertSame(0, Polynomial::parse('x^3')->mod(Polynomial::parse('x^2'))->deg());
     }
 }

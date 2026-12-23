@@ -40,6 +40,8 @@ abstract class AbstractMatrix implements MatrixInterface, \JsonSerializable, \St
      */
     final public function __construct(array $data)
     {
+        $data = self::reindex(array_map(self::reindex(...), $data));
+
         if (empty($data) || empty($data[0])) {
             throw new \InvalidArgumentException('Matrix cannot be empty');
         }
@@ -120,6 +122,22 @@ abstract class AbstractMatrix implements MatrixInterface, \JsonSerializable, \St
         $rowsStr = array_map(fn ($row) => '('.implode(', ', $row).')', $this->data);
 
         return implode("\n", $rowsStr);
+    }
+
+    /**
+     * Turns integer keys into a list, following key order; string keys keep their insertion order.
+     *
+     * @template T
+     *
+     * @param array<T> $values
+     *
+     * @return list<T>
+     */
+    private static function reindex(array $values): array
+    {
+        ksort($values, SORT_NUMERIC);
+
+        return array_values($values);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Guillaumetissier\Maths\Number\Rational;
 
+use Guillaumetissier\Maths\Exceptions\ConversionException;
 use Guillaumetissier\Maths\Exceptions\InvalidTypeException;
 use Guillaumetissier\Maths\Number\ComparableNumber;
 use Guillaumetissier\Maths\Number\CompareTrait;
@@ -77,9 +78,14 @@ abstract class AbstractRational implements RationalInterface, \JsonSerializable,
         }
 
         $factor = 10 ** $precision;
-        $numerator = (int) round($value * $factor);
+        $numerator = round($value * $factor);
 
-        return new static($numerator, $factor);
+        // (float) PHP_INT_MAX rounds up to 2^63, and -2^63 has no integer absolute value.
+        if ($numerator >= (float) PHP_INT_MAX || $numerator <= (float) PHP_INT_MIN) {
+            throw new \InvalidArgumentException('Float value is too large for the given precision.');
+        }
+
+        return new static((int) $numerator, $factor);
     }
 
     public function numerator(): int
@@ -120,7 +126,7 @@ abstract class AbstractRational implements RationalInterface, \JsonSerializable,
     public function toInteger(): IntegerImmutable
     {
         if (1 !== $this->denominator) {
-            throw new \LogicException('Cannot be converted to integer.');
+            throw new ConversionException('int');
         }
 
         return IntegerImmutable::of($this->numerator);
@@ -129,10 +135,9 @@ abstract class AbstractRational implements RationalInterface, \JsonSerializable,
     public function toDecimal(): DecimalImmutable
     {
         if (!$this->isDecimal()) {
-            throw new \LogicException('Cannot be converted to decimal.');
+            throw new ConversionException('decimal');
         }
 
-        $num = $this->numerator;
         $den = $this->denominator;
         $scale2 = 0;
         $scale5 = 0;
@@ -145,10 +150,13 @@ abstract class AbstractRational implements RationalInterface, \JsonSerializable,
             ++$scale5;
         }
         $scale = max($scale2, $scale5);
-        $multiplier = (10 ** $scale) / (($scale2 ? 2 ** $scale2 : 1) * ($scale5 ? 5 ** $scale5 : 1));
-        $value = $num * $multiplier;
+        $value = $this->numerator * 2 ** ($scale - $scale2) * 5 ** ($scale - $scale5);
 
-        return DecimalImmutable::of(intval($value), $scale);
+        if (!is_int($value)) {
+            throw new ConversionException('decimal');
+        }
+
+        return DecimalImmutable::of($value, $scale);
     }
 
     public function toRational(): RationalImmutable

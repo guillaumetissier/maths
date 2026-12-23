@@ -9,7 +9,7 @@ use Guillaumetissier\Maths\StringParsable;
 class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInterface
 {
     /**
-     * @var RationalInterface[]
+     * @var RationalInterface[] indexed by degree, without gaps nor leading zeros; the zero polynomial is [0]
      */
     protected array $coefficients;
 
@@ -41,7 +41,7 @@ class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInter
      */
     final protected function __construct(array $coefficients)
     {
-        $this->coefficients = $coefficients;
+        $this->coefficients = $this->normalizeCoefficients($coefficients);
     }
 
     public function deg(): int
@@ -96,7 +96,7 @@ class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInter
             $display[] = $term;
         }
 
-        return implode(' + ', array_filter($display, static fn ($coef) => !empty($coef)));
+        return [] === $display ? '0' : implode(' + ', $display);
     }
 
     /**
@@ -109,7 +109,7 @@ class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInter
             $result[$i] = $this->coef($i)->add($polynomial->coef($i));
         }
 
-        return $result;
+        return $this->normalizeCoefficients($result);
     }
 
     /**
@@ -122,7 +122,7 @@ class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInter
             $result[$i] = $this->coef($i)->sub($polynomial->coef($i));
         }
 
-        return $result;
+        return $this->normalizeCoefficients($result);
     }
 
     /**
@@ -142,7 +142,7 @@ class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInter
             }
         }
 
-        return $result;
+        return $this->normalizeCoefficients($result);
     }
 
     /**
@@ -179,13 +179,9 @@ class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInter
             }
         }
 
-        $remainder = $this->normalizeCoefficients(
-            array_slice($remainder, 0, $divisorDegree)
-        );
-
         return [
-            'quotient' => $quotient,
-            'remainder' => $remainder,
+            'quotient' => $this->normalizeCoefficients($quotient),
+            'remainder' => $this->normalizeCoefficients(array_slice($remainder, 0, $divisorDegree)),
         ];
     }
 
@@ -212,14 +208,22 @@ class AbstractPolynomial implements \Stringable, StringParsable, PolynomialInter
      */
     private function normalizeCoefficients(array $coefficients): array
     {
-        if (empty($coefficients)) {
-            return $this->zeroPolynomial();
+        $degree = 0;
+        foreach ($coefficients as $i => $coefficient) {
+            if (!is_int($i)) {
+                throw new \InvalidArgumentException('Polynomial coefficients must be indexed by degree.');
+            }
+
+            if (!$coefficient->isZero()) {
+                $degree = max($degree, $i);
+            }
         }
 
-        while (count($coefficients) > 1 && end($coefficients)->isZero()) {
-            array_pop($coefficients);
+        $normalized = $this->zeroPolynomialOfDegree($degree);
+        foreach ($normalized as $i => $zero) {
+            $normalized[$i] = $coefficients[$i] ?? $zero;
         }
 
-        return $coefficients;
+        return $normalized;
     }
 }
