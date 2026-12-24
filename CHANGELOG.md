@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README: installation, usage of every type, formats accepted by `parse()` and known limits.
 - GitHub Actions workflow, on every pull request and every push to `main`: PHPUnit on PHP 8.1 to 8.5 (plus lowest dependencies on PHP 8.1), PHPStan and PHP CS Fixer.
 
+### Changed
+
+- Security: `SECURITY.md` (0.4.x supported, private reporting through GitHub), Dependabot updates for the Composer
+  dependencies and the GitHub Actions, and a `composer audit` step in CI. The actions are pinned to commit hashes, with
+  `actions/checkout` 7 instead of 4.
+
 ## [0.4.0] - 2026-12-23
 
 ### Changed
